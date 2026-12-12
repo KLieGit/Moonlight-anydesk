@@ -44,11 +44,12 @@ First, install Sunshine on the PC and create its login.
 | Tap, touch again and slide (trackpad mode) | Drag a window |
 
 The phone can be held upright or sideways.
+If you switch apps, you come back to the same PC screen (iOS keeps the session open for about 30 seconds, then restarts it; Android reconnects).
 
 The menu has:
 
 - **Remote monitor**: screen 1, 2 or 3 of the PC
-- **Keyboard and gamepad**: keyboard, on-screen gamepad
+- **Keyboard and gamepad**: keyboard, on-screen gamepad, paste the phone's text on the PC
 - **Free mouse (for games)**: on Desktop, the pointer otherwise stays on the screen you see
 - **Actions**: Task Manager, Alt+Tab, Start menu, File Explorer, show desktop, lock, close window
 - **Session settings**: statistics

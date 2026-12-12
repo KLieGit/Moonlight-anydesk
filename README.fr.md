@@ -44,11 +44,12 @@ D'abord, installez Sunshine sur le PC et créez son identifiant.
 | Toucher, reposer le doigt et glisser (mode pavé tactile) | Déplacer une fenêtre |
 
 Le téléphone peut être tenu droit ou couché.
+Si vous changez d'application, vous revenez sur le même écran du PC (iOS garde la session ouverte environ 30 secondes puis la relance ; Android se reconnecte).
 
 Le menu contient :
 
 - **Moniteur distant** : écran 1, 2 ou 3 du PC
-- **Clavier et manette** : clavier, manette à l'écran
+- **Clavier et manette** : clavier, manette à l'écran, coller sur le PC le texte du téléphone
 - **Souris libre (pour les jeux)** : sur le Bureau, sinon le pointeur reste sur l'écran affiché
 - **Actions** : gestionnaire des tâches, Alt+Tab, menu Démarrer, explorateur de fichiers, bureau, verrouillage, fermer la fenêtre
 - **Paramètres de session** : statistiques
