@@ -18,6 +18,7 @@ import com.limelight.binding.video.CrashListener;
 import com.limelight.binding.video.MediaCodecDecoderRenderer;
 import com.limelight.binding.video.MediaCodecHelper;
 import com.limelight.binding.video.PerfOverlayListener;
+import com.limelight.kdesk.Resume;
 import com.limelight.nvstream.NvConnection;
 import com.limelight.nvstream.NvConnectionListener;
 import com.limelight.nvstream.StreamConfiguration;
@@ -1096,6 +1097,10 @@ public class Game extends Activity implements SurfaceHolder.Callback,
         }
 
         if (conn != null) {
+            // KDesk: left without closing the session (not an error, not the menu): come back to it
+            if (!isFinishing() && !displayedFailureDialog) {
+                Resume.leaving(getIntent());
+            }
             int videoFormat = decoderRenderer.getActiveVideoFormat();
 
             displayedFailureDialog = true;
@@ -1540,6 +1545,12 @@ public class Game extends Activity implements SurfaceHolder.Callback,
     public void onBackPressed() {
         if (kdesk == null || !kdesk.closePanel()) {
             super.onBackPressed();
+        }
+    }
+
+    void sendText(String text) {
+        if (connected) {
+            conn.sendUtf8Text(text);
         }
     }
 
@@ -2503,6 +2514,7 @@ public class Game extends Activity implements SurfaceHolder.Callback,
                 connected = true;
                 connecting = false;
                 updatePipAutoEnter();
+                kdesk.connected();
 
                 // Start with the pointer in the middle of the streamed screen (the PC's main one by default):
                 // absolute positions are relative to that screen, so a pointer left on another monitor comes back

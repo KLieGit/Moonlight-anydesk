@@ -314,6 +314,11 @@ static const CGFloat MLSubRingRadius = 156;
 
 #endif
 
+// Session stopped because the app was left, to be started again when the user comes back
+static BOOL interrupted;
+static BOOL resuming;
+static int remoteScreen; // PC screen chosen in the menu, 0 = the first one
+
 @implementation StreamFrameViewController {
     ControllerSupport *_controllerSupport;
     StreamManager *_streamMan;
@@ -335,6 +340,10 @@ static const CGFloat MLSubRingRadius = 156;
     CGFloat _zoomScale;   // pinch zoom in trackpad mode
     CGPoint _zoomOffset;  // of the zoomed picture's centre
     CGFloat _shift;       // how far the keyboard pushed the picture up (negative)
+    BOOL _videoShown;
+#if !TARGET_OS_TV
+    UIBackgroundTaskIdentifier _backgroundTask;
+#endif
     
 #if !TARGET_OS_TV
     UIScreenEdgePanGestureRecognizer *_leftMenuSwipeRecognizer;
@@ -343,6 +352,13 @@ static const CGFloat MLSubRingRadius = 156;
     UIPanGestureRecognizer *_keyboardPanRecognizer;
     CGFloat _keyboardMaxShift;
 #endif
+}
+
++ (BOOL)takeInterruptedSession {
+    BOOL was = interrupted;
+    interrupted = NO;
+    resuming = was;
+    return was;
 }
 
 - (void)viewDidAppear:(BOOL)animated
@@ -377,7 +393,11 @@ static const CGFloat MLSubRingRadius = 156;
     
     _settings = [[[DataManager alloc] init] getSettings];
     _zoomScale = 1;
+    if (!resuming) {
+        remoteScreen = 0;
+    }
 #if !TARGET_OS_TV
+    _backgroundTask = UIBackgroundTaskInvalid;
     // On the desktop the pointer stays on the screen being watched; games need it free
     [RelativeTouchHandler setConfined:[@[@"desktop", @"bureau"] containsObject:self.streamConfig.appName.lowercaseString]];
 #endif
@@ -744,17 +764,61 @@ static const CGFloat MLSubRingRadius = 156;
         [_inactivityTimer invalidate];
         _inactivityTimer = nil;
     }
+#if !TARGET_OS_TV
+    [self endBackgroundTask];
+#endif
 }
+
+#if !TARGET_OS_TV
+- (void)endBackgroundTask {
+    if (_backgroundTask != UIBackgroundTaskInvalid) {
+        [[UIApplication sharedApplication] endBackgroundTask:_backgroundTask];
+        _backgroundTask = UIBackgroundTaskInvalid;
+    }
+}
+
+// Away too long: stop the stream, and remember to start it again on return
+- (void)suspendStream {
+    if (_backgroundTask == UIBackgroundTaskInvalid) {
+        return;
+    }
+    Log(LOG_I, @"Suspending the stream until the app comes back");
+    interrupted = YES;
+    [_inactivityTimer invalidate];
+    _inactivityTimer = nil;
+    [self returnToMainFrame];
+    // A moment for the disconnection to leave the phone
+    UIBackgroundTaskIdentifier task = _backgroundTask;
+    _backgroundTask = UIBackgroundTaskInvalid;
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 2 * NSEC_PER_SEC), dispatch_get_main_queue(), ^{
+        [[UIApplication sharedApplication] endBackgroundTask:task];
+    });
+}
+#endif
 
 // This fires when the home button is pressed
 - (void)applicationDidEnterBackground:(UIApplication *)application {
-    Log(LOG_I, @"Terminating stream immediately for backgrounding");
-
     if (_inactivityTimer != nil) {
         [_inactivityTimer invalidate];
         _inactivityTimer = nil;
     }
     
+#if !TARGET_OS_TV
+    // Keep the session open for a quick look at another app: iOS grants about 30 s
+    __weak StreamFrameViewController *weakSelf = self;
+    [self endBackgroundTask];
+    _backgroundTask = [[UIApplication sharedApplication] beginBackgroundTaskWithName:@"KDesk session" expirationHandler:^{
+        [weakSelf suspendStream];
+    }];
+    if (_backgroundTask != UIBackgroundTaskInvalid) {
+        _inactivityTimer = [NSTimer scheduledTimerWithTimeInterval:30
+                                                            target:self
+                                                          selector:@selector(suspendStream)
+                                                          userInfo:nil
+                                                           repeats:NO];
+        return;
+    }
+#endif
     [self returnToMainFrame];
 }
 
@@ -798,7 +862,10 @@ static const CGFloat MLSubRingRadius = 156;
     for (int i = 0; i < 3; i++) {
         [screens addObject:@{@"icon": [NSString stringWithFormat:@"%d.square", i + 1],
                              @"title": [NSString stringWithFormat:@"Écran %d", i + 1],
-                             @"action": ^{ [view sendKeyCombo:@[@0xA2, @0xA4, @0xA0, @(0x70 + i)]]; }}];
+                             @"action": ^{
+                                 remoteScreen = i;
+                                 [view sendKeyCombo:@[@0xA2, @0xA4, @0xA0, @(0x70 + i)]];
+                             }}];
     }
 
     // Windows virtual-key codes: Ctrl A2, Shift A0, Alt A4, Win 5B, Esc 1B, Tab 09, F4 73, D 44, L 4C
@@ -820,6 +887,7 @@ static const CGFloat MLSubRingRadius = 156;
     BOOL gamepadShown = [view getCurrentOscState] != OnScreenControlsLevelOff;
     NSArray *keyboardItems = @[
         @{@"icon": @"keyboard", @"title": @"Clavier", @"action": ^{ [view toggleKeyboard]; }},
+        @{@"icon": @"doc.on.clipboard", @"title": @"Coller le texte du téléphone", @"action": ^{ [view pasteFromPhone]; }},
         @{@"icon": @"gamecontroller",
           @"title": gamepadShown ? @"Masquer la manette" : @"Afficher la manette",
           @"action": ^{
@@ -1120,6 +1188,17 @@ static const CGFloat MLSubRingRadius = 156;
 - (void) videoContentShown {
     [_spinner stopAnimating];
     [self.view setBackgroundColor:[UIColor blackColor]];
+
+    // Also called when the picture comes back after a trip to another app: leave the pointer then
+    if (_videoShown) {
+        return;
+    }
+    _videoShown = YES;
+
+    if (resuming && remoteScreen > 0) {
+        [_streamView sendKeyCombo:@[@0xA2, @0xA4, @0xA0, @(0x70 + remoteScreen)]];
+    }
+    resuming = NO;
 
     // Start with the pointer in the middle of the streamed screen (the PC's main one by default):
     // absolute positions are relative to that screen, so a pointer left on another monitor comes back

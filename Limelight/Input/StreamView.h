@@ -31,6 +31,7 @@
 - (OnScreenControlsLevel) getCurrentOscState;
 - (void) setOnScreenControlsLevel:(OnScreenControlsLevel)level;
 - (void) toggleKeyboard;
+- (void) pasteFromPhone;
 - (void) sendKeyCombo:(NSArray<NSNumber *> *)keys;
 
 #if !TARGET_OS_TV

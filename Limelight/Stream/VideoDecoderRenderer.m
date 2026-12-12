@@ -516,7 +516,11 @@ int DrSubmitDecodeUnit(PDECODE_UNIT decodeUnit);
     }
     
     // Check for previous decoder errors before doing anything
-    if (displayLayer.status == AVQueuedSampleBufferRenderingStatusFailed) {
+    BOOL stale = NO;
+    if (@available(iOS 14.0, tvOS 14.0, *)) {
+        stale = displayLayer.requiresFlushToResumeDecoding; // back from the background
+    }
+    if (stale || displayLayer.status == AVQueuedSampleBufferRenderingStatusFailed) {
         Log(LOG_E, @"Display layer rendering failed: %@", displayLayer.error);
         
         // Recreate the display layer. We are already on the main thread,

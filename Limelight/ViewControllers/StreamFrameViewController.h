@@ -21,6 +21,9 @@
 #endif
 @property (nonatomic) StreamConfiguration* streamConfig;
 
+// YES once if the last session was stopped because the app was left
++ (BOOL)takeInterruptedSession;
+
 -(void)updatePreferredDisplayMode:(BOOL)streamActive;
 
 @end

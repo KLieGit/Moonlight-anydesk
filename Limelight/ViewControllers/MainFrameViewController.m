@@ -1145,6 +1145,18 @@ static NSMutableSet* hostList;
     
     // Check for a pending shortcut action when returning to foreground
     [self handlePendingShortcutAction];
+    
+    [self resumeSession];
+}
+
+// Back after more than a moment: the stream was stopped, start the same one again
+- (void)resumeSession
+{
+    if (_streamConfig != nil && self.navigationController.topViewController == self &&
+        UIApplication.sharedApplication.applicationState != UIApplicationStateBackground &&
+        [StreamFrameViewController takeInterruptedSession]) {
+        [self performSegueWithIdentifier:@"createStreamFrame" sender:nil];
+    }
 }
 
 -(void)handleEnterBackground
@@ -1171,6 +1183,9 @@ static NSMutableSet* hostList;
     
     // Check for a pending shortcut action when appearing
     [self handlePendingShortcutAction];
+    
+    // The user may be back before the stream screen has finished closing
+    [self resumeSession];
     
     [[NSNotificationCenter defaultCenter] addObserver: self
                                              selector: @selector(handleReturnToForeground)

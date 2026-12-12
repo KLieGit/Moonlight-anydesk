@@ -385,6 +385,7 @@ public class AppView extends Activity implements AdapterFragmentCallbacks {
 
         inForeground = true;
         startComputerUpdates();
+        com.limelight.kdesk.Resume.check(this);
     }
 
     @Override

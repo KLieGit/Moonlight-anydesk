@@ -133,8 +133,12 @@ static BOOL confined;
         if (touchLocation.x != currentLocation.x ||
             touchLocation.y != currentLocation.y)
         {
-            int deltaX = (currentLocation.x - touchLocation.x) * (REFERENCE_WIDTH / view.bounds.size.width);
-            int deltaY = (currentLocation.y - touchLocation.y) * (REFERENCE_HEIGHT / view.bounds.size.height);
+            CGSize size = view.bounds.size;
+            CGFloat speedX = REFERENCE_WIDTH / size.width;
+            // Held upright the view is tall: measured on its height, up and down would crawl
+            CGFloat speedY = size.height > size.width ? speedX : REFERENCE_HEIGHT / size.height;
+            int deltaX = (currentLocation.x - touchLocation.x) * speedX;
+            int deltaY = (currentLocation.y - touchLocation.y) * speedY;
             
             if (deltaX != 0 || deltaY != 0) {
                 if (confined) {

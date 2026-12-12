@@ -186,6 +186,22 @@ static const double X1_MOUSE_SPEED_DIVISOR = 2.5;
 #endif
 }
 
+// The phone's clipboard, typed on the PC (\r is the Enter key there)
+- (void)pasteFromPhone {
+#if !TARGET_OS_TV
+    NSString *text = [UIPasteboard generalPasteboard].string;
+    text = [text stringByReplacingOccurrencesOfString:@"\r\n" withString:@"\r"];
+    text = [text stringByReplacingOccurrencesOfString:@"\n" withString:@"\r"];
+    if (text.length == 0) {
+        return;
+    }
+    dispatch_async(dispatch_get_global_queue(DISPATCH_QUEUE_PRIORITY_HIGH, 0), ^{
+        const char *utf8 = text.UTF8String;
+        LiSendUtf8TextEvent(utf8, (int)strlen(utf8));
+    });
+#endif
+}
+
 - (void)startInteractionTimer {
     // Restart user interaction tracking
     hasUserInteracted = NO;

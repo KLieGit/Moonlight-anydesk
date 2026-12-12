@@ -295,7 +295,11 @@ void ArDecodeAndPlaySample(char* sampleData, int sampleLength)
     if (decodeLen > 0) {
         // Provide backpressure on the queue to ensure too many frames don't build up
         // in SDL's audio queue.
-        while (SDL_GetQueuedAudioSize(audioDevice) / audioFrameSize > 10) {
+        for (int waited = 0; SDL_GetQueuedAudioSize(audioDevice) / audioFrameSize > 10; waited++) {
+            // iOS pauses playback while the app is in the background: drop, never block
+            if (waited == 100) {
+                return;
+            }
             SDL_Delay(1);
         }
         

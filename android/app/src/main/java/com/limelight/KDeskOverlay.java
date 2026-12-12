@@ -1,5 +1,7 @@
 package com.limelight;
 
+import android.content.ClipData;
+import android.content.ClipboardManager;
 import android.content.Context;
 import android.graphics.Rect;
 import android.graphics.drawable.GradientDrawable;
@@ -17,8 +19,10 @@ import android.view.inputmethod.InputMethodManager;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.TextView;
+import android.widget.Toast;
 
 import com.limelight.kdesk.Keys;
+import com.limelight.kdesk.Resume;
 import com.limelight.kdesk.RadialMenuView;
 import com.limelight.kdesk.RadialMenuView.Item;
 import com.limelight.kdesk.Zoom;
@@ -222,7 +226,10 @@ class KDeskOverlay {
         Item[] screens = new Item[3];
         for (int i = 0; i < screens.length; i++) {
             final int index = i;
-            screens[i] = Item.number(String.valueOf(i + 1), "Écran " + (i + 1), () -> send(Keys.screen(index), (byte) 0));
+            screens[i] = Item.number(String.valueOf(i + 1), "Écran " + (i + 1), () -> {
+                Resume.screen = index;
+                send(Keys.screen(index), (byte) 0);
+            });
         }
         return new Item[] {
                 Item.menu(R.drawable.kd_settings, "Paramètres de session",
@@ -234,6 +241,7 @@ class KDeskOverlay {
                 Item.menu(R.drawable.kd_screen, "Sélectionner le moniteur distant", screens),
                 Item.menu(R.drawable.kd_keyboard, "Clavier et manette",
                         Item.action(R.drawable.kd_keyboard, "Clavier", this::toggleKeyboard),
+                        Item.action(R.drawable.kd_paste, "Coller le texte du téléphone", this::paste),
                         Item.action(R.drawable.kd_gamepad, gamepad ? "Masquer la manette" : "Afficher la manette",
                                 () -> {
                                     resetZoom(); // the buttons sit on the video's edges
@@ -250,6 +258,28 @@ class KDeskOverlay {
                         key(R.drawable.kd_close_window, "Fermer la fenêtre", Keys.ALT, Keys.F4)),
                 Item.action(R.drawable.kd_close, "Fermer la session", game::finish),
         };
+    }
+
+    // The phone's clipboard, typed on the PC (\r is the Enter key there)
+    private void paste() {
+        ClipboardManager clipboard = (ClipboardManager) game.getSystemService(Context.CLIPBOARD_SERVICE);
+        ClipData clip = clipboard.getPrimaryClip();
+        CharSequence text = clip == null || clip.getItemCount() == 0 ? null : clip.getItemAt(0).coerceToText(game);
+        if (text == null || text.length() == 0) {
+            Toast.makeText(game, "Rien à coller : copie d'abord du texte sur le téléphone", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        game.sendText(text.toString().replace("\r\n", "\r").replace('\n', '\r'));
+    }
+
+    /** The stream just started: put back the PC screen of the session being resumed */
+    void connected() {
+        if (Resume.resuming && Resume.screen > 0) {
+            send(Keys.screen(Resume.screen), (byte) 0);
+        } else if (!Resume.resuming) {
+            Resume.screen = 0;
+        }
+        Resume.resuming = false;
     }
 
     private Item key(int icon, String title, final int... combo) {
