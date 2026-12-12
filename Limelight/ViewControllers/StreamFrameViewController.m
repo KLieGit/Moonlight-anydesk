@@ -790,7 +790,7 @@ static int remoteScreen; // PC screen chosen in the menu, 0 = the first one
     // A moment for the disconnection to leave the phone
     UIBackgroundTaskIdentifier task = _backgroundTask;
     _backgroundTask = UIBackgroundTaskInvalid;
-    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 2 * NSEC_PER_SEC), dispatch_get_main_queue(), ^{
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, NSEC_PER_SEC), dispatch_get_main_queue(), ^{
         [[UIApplication sharedApplication] endBackgroundTask:task];
     });
 }
